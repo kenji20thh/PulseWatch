@@ -27,6 +27,7 @@ type monitorInput struct {
 	TimeoutSeconds   int               `json:"timeout_seconds" binding:"omitempty,min=1,max=60"`
 	IntervalSeconds  int               `json:"interval_seconds" binding:"omitempty,oneof=60 300 600"`
 	FailureThreshold int               `json:"failure_threshold" binding:"omitempty,min=1,max=10"`
+	SlowThresholdMs  int               `json:"slow_threshold_ms" binding:"omitempty,min=100,max=60000"`
 	Keyword          string            `json:"keyword" binding:"max=200"`
 	Group            string            `json:"group" binding:"max=100"`
 }
@@ -64,6 +65,7 @@ func (in *monitorInput) apply(m *models.Monitor) error {
 	m.TimeoutSeconds = intOrDefault(in.TimeoutSeconds, 10)
 	m.IntervalSeconds = intOrDefault(in.IntervalSeconds, 300)
 	m.FailureThreshold = intOrDefault(in.FailureThreshold, 3)
+	m.SlowThresholdMs = intOrDefault(in.SlowThresholdMs, 2000)
 	m.Keyword = in.Keyword
 	m.Group = strings.TrimSpace(in.Group)
 	return nil
@@ -169,7 +171,11 @@ func (h *Handler) UpdateMonitor(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid headers"})
 		return
 	}
-	if err := h.DB.Save(m).Error; err != nil {
+	m.NextCheckAt = nil // re-check soon with the new settings
+	// Only user-editable columns are written, so a concurrent check result is never overwritten.
+	if err := h.DB.Model(m).Select("Name", "URL", "Method", "Headers", "Body", "ExpectedStatus",
+		"TimeoutSeconds", "IntervalSeconds", "FailureThreshold", "SlowThresholdMs", "Keyword", "Group",
+		"NextCheckAt").Updates(m).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "could not update monitor"})
 		return
 	}
@@ -181,7 +187,13 @@ func (h *Handler) DeleteMonitor(c *gin.Context) {
 	if !ok {
 		return
 	}
-	if err := h.DB.Delete(m).Error; err != nil {
+	err := h.DB.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Where("monitor_id = ?", m.ID).Delete(&models.CheckResult{}).Error; err != nil {
+			return err
+		}
+		return tx.Delete(m).Error
+	})
+	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "could not delete monitor"})
 		return
 	}
@@ -202,7 +214,9 @@ func (h *Handler) setPaused(c *gin.Context, paused bool) {
 	} else {
 		m.Status = models.StatusPending
 	}
-	if err := h.DB.Save(m).Error; err != nil {
+	m.NextCheckAt = nil
+	m.ConsecutiveFailures = 0
+	if err := h.DB.Model(m).Select("Paused", "Status", "NextCheckAt", "ConsecutiveFailures").Updates(m).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "could not update monitor"})
 		return
 	}
