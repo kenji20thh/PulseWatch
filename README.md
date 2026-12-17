@@ -1,6 +1,6 @@
 # PulseWatch
 
-Website, API and server monitoring. **Status: Phase 1 (Foundation)**.
+Website, API and server monitoring. **Status: Phase 2 (Monitoring engine)**.
 
 ## Setup order
 
@@ -53,3 +53,21 @@ frontend/src
   components/              Sidebar, StatusBadge, MonitorForm, AuthForm
   lib/                     api client, auth context
 ```
+
+## Phase 2: monitoring engine
+
+New env vars (backend/.env, all optional):
+
+| Var | Default | Meaning |
+|---|---|---|
+| WORKER_COUNT | 20 | concurrent checks |
+| RETENTION_DAYS | 90 | check history kept |
+| ALLOW_PRIVATE_TARGETS | false | DEV ONLY: allow localhost / LAN targets. Refused when APP_ENV=production |
+
+New endpoints: `GET /api/v1/monitors/:id/results?range=24h|7d|30d|90d&limit=` and `GET /api/v1/monitors/:id/stats?range=...`
+
+Run the unit tests: `cd backend && go test ./...`
+
+SSRF protection: hostnames are resolved by PulseWatch, the resolved IP is checked against
+private/loopback/link-local/metadata/reserved ranges, and that exact IP is dialed. Every redirect
+hop is re-validated the same way. Proxy environment variables are ignored.
