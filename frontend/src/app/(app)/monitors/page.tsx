@@ -1,10 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import MonitorForm from "@/components/MonitorForm";
 import StatusBadge from "@/components/StatusBadge";
 import { api } from "@/lib/api";
+import { timeAgo } from "@/lib/format";
 import type { Monitor, MonitorInput } from "@/types";
 
 export default function MonitorsPage() {
@@ -15,6 +17,7 @@ export default function MonitorsPage() {
   const { data, isLoading, error } = useQuery({
     queryKey: ["monitors", search],
     queryFn: () => api<{ monitors: Monitor[] }>(`/monitors?q=${encodeURIComponent(search)}`),
+    refetchInterval: 10_000,
   });
   const refresh = () => qc.invalidateQueries({ queryKey: ["monitors"] });
 
@@ -65,11 +68,13 @@ export default function MonitorsPage() {
 
       {monitors.length > 0 && (
         <div className="overflow-x-auto rounded-xl border border-line bg-card">
-          <table className="w-full min-w-[640px] text-left text-sm">
+          <table className="w-full min-w-[760px] text-left text-sm">
             <thead className="border-b border-line text-muted">
               <tr>
                 <th className="px-4 py-3 font-medium">Monitor</th>
                 <th className="px-4 py-3 font-medium">Status</th>
+                <th className="px-4 py-3 font-medium">Response</th>
+                <th className="px-4 py-3 font-medium">Last check</th>
                 <th className="px-4 py-3 font-medium">Interval</th>
                 <th className="px-4 py-3 font-medium"><span className="sr-only">Actions</span></th>
               </tr>
@@ -78,10 +83,17 @@ export default function MonitorsPage() {
               {monitors.map((m) => (
                 <tr key={m.id} className="border-b border-line last:border-0">
                   <td className="px-4 py-3">
-                    <p className="font-medium text-white">{m.name}</p>
+                    <Link href={`/monitors/${m.id}`} className="font-medium text-white hover:text-accent">{m.name}</Link>
                     <p className="max-w-xs truncate text-muted">{m.method} {m.url}</p>
                   </td>
-                  <td className="px-4 py-3"><StatusBadge status={m.status} /></td>
+                  <td className="px-4 py-3">
+                    <StatusBadge status={m.status} />
+                    {m.status === "down" && m.last_error && (
+                      <p className="mt-0.5 max-w-[220px] truncate text-xs text-muted" title={m.last_error}>{m.last_error}</p>
+                    )}
+                  </td>
+                  <td className="px-4 py-3 text-muted">{m.last_response_ms != null ? `${m.last_response_ms} ms` : "–"}</td>
+                  <td className="px-4 py-3 text-muted">{m.paused ? "–" : timeAgo(m.last_checked_at)}</td>
                   <td className="px-4 py-3 text-muted">{m.interval_seconds / 60} min</td>
                   <td className="space-x-2 px-4 py-3 text-right">
                     <button className="btn-ghost" onClick={() => toggle.mutate(m)}>{m.paused ? "Resume" : "Pause"}</button>
