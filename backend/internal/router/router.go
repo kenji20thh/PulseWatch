@@ -55,6 +55,8 @@ func New(db *gorm.DB, cfg *config.Config) *gin.Engine {
 		mon.DELETE("/:id", h.DeleteMonitor)
 		mon.PATCH("/:id/pause", h.PauseMonitor)
 		mon.PATCH("/:id/resume", h.ResumeMonitor)
+		mon.GET("/:id/results", h.MonitorResults)
+		mon.GET("/:id/stats", h.MonitorStats)
 	}
 	return r
 }
