@@ -29,5 +29,5 @@ func Connect(url string) (*gorm.DB, error) {
 
 // Migrate uses AutoMigrate for now; switch to versioned migrations before production (Phase 7).
 func Migrate(db *gorm.DB) error {
-	return db.AutoMigrate(&models.User{}, &models.Monitor{})
+	return db.AutoMigrate(&models.User{}, &models.Monitor{}, &models.CheckResult{})
 }
