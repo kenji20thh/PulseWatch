@@ -10,15 +10,20 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/pulsewatch/backend/internal/checker"
 	"github.com/pulsewatch/backend/internal/config"
 	"github.com/pulsewatch/backend/internal/database"
 	"github.com/pulsewatch/backend/internal/router"
+	"github.com/pulsewatch/backend/internal/scheduler"
 )
 
 func main() {
 	cfg, err := config.Load()
 	if err != nil {
 		log.Fatalf("config: %v", err)
+	}
+	if cfg.AllowPrivateTargets {
+		log.Println("WARNING: ALLOW_PRIVATE_TARGETS is on. SSRF protection is disabled. Development only.")
 	}
 	db, err := database.Connect(cfg.DatabaseURL)
 	if err != nil {
@@ -28,6 +33,16 @@ func main() {
 		log.Fatalf("migrate: %v", err)
 	}
 
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	sched := scheduler.New(db, checker.New(cfg.AllowPrivateTargets), cfg.WorkerCount, cfg.RetentionDays)
+	schedDone := make(chan struct{})
+	go func() {
+		sched.Run(ctx)
+		close(schedDone)
+	}()
+
 	srv := &http.Server{
 		Addr:              ":" + cfg.Port,
 		Handler:           router.New(db, cfg),
@@ -36,7 +51,6 @@ func main() {
 		WriteTimeout:      30 * time.Second,
 		IdleTimeout:       60 * time.Second,
 	}
-
 	go func() {
 		log.Printf("PulseWatch API listening on :%s (%s)", cfg.Port, cfg.Env)
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
@@ -44,12 +58,15 @@ func main() {
 		}
 	}()
 
-	stop := make(chan os.Signal, 1)
-	signal.Notify(stop, syscall.SIGINT, syscall.SIGTERM)
-	<-stop
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	<-ctx.Done()
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
-	if err := srv.Shutdown(ctx); err != nil {
+	if err := srv.Shutdown(shutdownCtx); err != nil {
 		log.Printf("shutdown: %v", err)
+	}
+	select {
+	case <-schedDone:
+	case <-shutdownCtx.Done():
+		log.Println("scheduler did not stop in time")
 	}
 }
