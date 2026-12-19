@@ -12,6 +12,8 @@ export interface Monitor {
   name: string;
   url: string;
   method: string;
+  headers: string; // JSON object as a string
+  body: string;
   expected_status: string;
   timeout_seconds: number;
   interval_seconds: number;
@@ -52,9 +54,16 @@ export interface Stats {
 export interface MonitorInput {
   name: string;
   url: string;
-  method?: string;
-  interval_seconds?: number;
-  group?: string;
+  method: string;
+  headers: Record<string, string>;
+  body: string;
+  expected_status: string;
+  timeout_seconds: number;
+  interval_seconds: number;
+  failure_threshold: number;
+  slow_threshold_ms: number;
+  keyword: string;
+  group: string;
 }
 
 export interface SeriesPoint {
@@ -89,6 +98,8 @@ export interface Overview {
   avg_response_ms: number;
   series: SeriesPoint[];
   recent: Activity[];
+  active_incidents: number;
+  recent_incidents: Incident[];
 }
 
 export interface Timeseries {
@@ -96,4 +107,28 @@ export interface Timeseries {
   bucket_seconds: number;
   points: SeriesPoint[];
   estimated_downtime_seconds: number;
+}
+
+export interface Incident {
+  id: string;
+  monitor_id: string;
+  monitor_name: string;
+  monitor_url: string;
+  title: string;
+  description: string;
+  severity: "critical" | "minor";
+  status: "active" | "resolved";
+  cause: string;
+  started_at: string;
+  resolved_at: string | null;
+  duration_seconds: number;
+}
+
+export interface IncidentUpdate {
+  id: number;
+  incident_id: string;
+  kind: "system" | "note";
+  message: string;
+  author_name: string;
+  created_at: string;
 }
