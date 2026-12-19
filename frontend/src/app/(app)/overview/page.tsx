@@ -7,7 +7,8 @@ import { ResponseTimeChart, UptimeChart } from "@/components/charts";
 import RangeSelector, { type Range } from "@/components/RangeSelector";
 import StatCard from "@/components/StatCard";
 import { api } from "@/lib/api";
-import { timeAgo } from "@/lib/format";
+import { IncidentStatus, SeverityBadge } from "@/components/IncidentBadge";
+import { formatDuration, timeAgo } from "@/lib/format";
 import type { Overview } from "@/types";
 
 export default function OverviewPage() {
@@ -51,7 +52,12 @@ export default function OverviewPage() {
           value={dash(data?.total_checks ?? 0)}
           hint={data ? `${data.failed_checks} failed` : undefined}
         />
-        <StatCard label="Active incidents" value="–" hint="Incident tracking arrives in Phase 4" />
+        <StatCard
+          label="Active incidents"
+          value={dash(data?.active_incidents ?? 0)}
+          color={data && data.active_incidents > 0 ? "text-bad" : "text-white"}
+          hint="Currently open"
+        />
       </div>
 
       {!isLoading && m?.total === 0 ? (
@@ -65,6 +71,32 @@ export default function OverviewPage() {
             <ResponseTimeChart data={data?.series ?? []} range={range} />
             <UptimeChart data={data?.series ?? []} range={range} />
           </div>
+
+          <section>
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-white">Recent incidents</h2>
+              <Link href="/incidents" className="text-sm text-accent hover:underline">View all</Link>
+            </div>
+            {data && data.recent_incidents.length === 0 && (
+              <p className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-muted">
+                No incidents so far. They open automatically when a monitor fails and resolve when it recovers.
+              </p>
+            )}
+            {data && data.recent_incidents.length > 0 && (
+              <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-card">
+                {data.recent_incidents.map((i) => (
+                  <li key={i.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5 text-sm">
+                    <SeverityBadge severity={i.severity} />
+                    <Link href={`/incidents/${i.id}`} className="min-w-0 flex-1 truncate font-medium text-white hover:text-accent">
+                      {i.title}
+                    </Link>
+                    <IncidentStatus status={i.status} />
+                    <span className="shrink-0 text-xs text-muted">{formatDuration(i.duration_seconds)} · {timeAgo(i.started_at)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
 
           <section>
             <h2 className="mb-3 text-lg font-semibold text-white">Recent activity</h2>
