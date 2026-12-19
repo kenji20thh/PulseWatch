@@ -4,16 +4,17 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { ChecksChart, DowntimeChart, ResponseTimeChart, UptimeChart } from "@/components/charts";
+import RangeSelector, { type Range } from "@/components/RangeSelector";
+import StatCard from "@/components/StatCard";
 import StatusBadge from "@/components/StatusBadge";
 import { api } from "@/lib/api";
-import { formatDateTime, timeAgo } from "@/lib/format";
-import type { CheckResult, Monitor, Stats } from "@/types";
-
-const RANGES = ["24h", "7d", "30d", "90d"] as const;
+import { formatDateTime, formatDuration, timeAgo } from "@/lib/format";
+import type { CheckResult, Monitor, Stats, Timeseries } from "@/types";
 
 export default function MonitorDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const [range, setRange] = useState<(typeof RANGES)[number]>("24h");
+  const [range, setRange] = useState<Range>("24h");
 
   const monitor = useQuery({
     queryKey: ["monitor", id],
@@ -23,6 +24,11 @@ export default function MonitorDetailPage() {
   const stats = useQuery({
     queryKey: ["stats", id, range],
     queryFn: () => api<Stats>(`/monitors/${id}/stats?range=${range}`),
+    refetchInterval: 15_000,
+  });
+  const series = useQuery({
+    queryKey: ["timeseries", id, range],
+    queryFn: () => api<Timeseries>(`/monitors/${id}/timeseries?range=${range}`),
     refetchInterval: 15_000,
   });
   const results = useQuery({
@@ -43,12 +49,8 @@ export default function MonitorDetailPage() {
 
   const m = monitor.data.monitor;
   const s = stats.data;
-  const cards = [
-    { label: "Uptime", value: s?.uptime_percent != null ? `${s.uptime_percent}%` : "–" },
-    { label: "Avg response", value: s && s.total_checks > 0 ? `${s.avg_response_ms} ms` : "–" },
-    { label: "Min / Max", value: s && s.total_checks > 0 ? `${s.min_response_ms} / ${s.max_response_ms} ms` : "–" },
-    { label: "Checks (failed)", value: s ? `${s.total_checks} (${s.failed_checks})` : "–" },
-  ];
+  const hasChecks = !!s && s.total_checks > 0;
+  const points = series.data?.points ?? [];
 
   return (
     <div className="space-y-6">
@@ -67,22 +69,27 @@ export default function MonitorDetailPage() {
         )}
       </div>
 
-      <div className="flex gap-2" role="group" aria-label="Time range">
-        {RANGES.map((r) => (
-          <button key={r} onClick={() => setRange(r)} aria-pressed={range === r}
-            className={range === r ? "btn bg-accent text-white" : "btn-ghost"}>
-            {r}
-          </button>
-        ))}
-      </div>
+      <RangeSelector value={range} onChange={setRange} />
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {cards.map((c) => (
-          <div key={c.label} className="rounded-xl border border-line bg-card p-4">
-            <p className="text-sm text-muted">{c.label}</p>
-            <p className="mt-1 text-2xl font-semibold text-white">{c.value}</p>
-          </div>
-        ))}
+        <StatCard label="Uptime" value={s?.uptime_percent != null ? `${s.uptime_percent}%` : "–"} />
+        <StatCard label="Avg response" value={hasChecks ? `${s.avg_response_ms} ms` : "–"} />
+        <StatCard label="Min / Max" value={hasChecks ? `${s.min_response_ms} / ${s.max_response_ms} ms` : "–"} />
+        <StatCard label="Checks" value={s ? s.total_checks : "–"} hint={s ? `${s.failed_checks} failed` : undefined} />
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <ResponseTimeChart data={points} range={range} />
+        <UptimeChart data={points} range={range} />
+        <ChecksChart
+          range={range}
+          data={points.map((p) => ({ time: p.time, ok: p.total_checks - p.failed_checks, failed: p.failed_checks }))}
+        />
+        <DowntimeChart
+          range={range}
+          subtitle={`Estimated total: ${formatDuration(series.data?.estimated_downtime_seconds ?? 0)}`}
+          data={points.map((p) => ({ time: p.time, minutes: Math.round(p.downtime_seconds / 6) / 10 }))}
+        />
       </div>
 
       <div>
