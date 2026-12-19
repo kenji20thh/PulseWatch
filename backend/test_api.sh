@@ -112,6 +112,22 @@ check "stats endpoint works" 200 "$(req GET "$API/monitors/$MID/stats?range=30d"
 check "timeseries works" 200 "$(req GET "$API/monitors/$MID/timeseries?range=90d" "$TOKEN1")"
 contains "timeseries has points array" '"points":'
 
+echo "== Incidents and monitor options"
+check "incidents list works" 200 "$(req GET "$API/incidents" "$TOKEN1")"
+contains "incidents list has array" '"incidents":'
+check "incidents need auth" 401 "$(req GET "$API/incidents")"
+check "incidents bad status rejected" 400 "$(req GET "$API/incidents?status=banana" "$TOKEN1")"
+check "incidents active filter works" 200 "$(req GET "$API/incidents?status=active" "$TOKEN1")"
+check "unknown incident is 404" 404 "$(req GET "$API/incidents/00000000-0000-0000-0000-000000000000" "$TOKEN1")"
+check "note on unknown incident is 404" 404 "$(req POST "$API/incidents/00000000-0000-0000-0000-000000000000/updates" "$TOKEN1" '{"message":"hi"}')"
+check "monitor with headers and keyword accepted" 201 "$(req POST "$API/monitors" "$TOKEN1" '{"name":"Hdr","url":"https://example.com","headers":{"X-Test":"1"},"keyword":"Example","failure_threshold":1}')"
+HID=$(extract id)
+contains "headers stored" '"headers":"{'
+contains "failure threshold stored" '"failure_threshold":1'
+check "bad header name rejected" 400 "$(req POST "$API/monitors" "$TOKEN1" '{"name":"Bad","url":"https://example.com","headers":{"Bad Name":"1"}}')"
+check "header value with newline rejected" 400 "$(req POST "$API/monitors" "$TOKEN1" '{"name":"Bad","url":"https://example.com","headers":{"X-A":"a\nb"}}')"
+check "delete header monitor" 204 "$(req DELETE "$API/monitors/$HID" "$TOKEN1")"
+
 echo "== Data isolation (user 2 must not touch user 1's data)"
 req POST "$API/auth/register" "" "{\"name\":\"User Two\",\"email\":\"$EMAIL2\",\"password\":\"$PASS\"}" > /dev/null
 TOKEN2=$(extract token)

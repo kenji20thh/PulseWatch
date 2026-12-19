@@ -1,6 +1,6 @@
 # PulseWatch
 
-Website, API and server monitoring. **Status: Phase 2 (Monitoring engine)**.
+Website, API and server monitoring. **Status: Phase 4a (Incidents)**.
 
 ## Setup order
 
@@ -71,3 +71,23 @@ Run the unit tests: `cd backend && go test ./...`
 SSRF protection: hostnames are resolved by PulseWatch, the resolved IP is checked against
 private/loopback/link-local/metadata/reserved ranges, and that exact IP is dialed. Every redirect
 hop is re-validated the same way. Proxy environment variables are ignored.
+
+## Phase 3: dashboard
+
+New endpoints: `GET /api/v1/overview?range=` and `GET /api/v1/monitors/:id/timeseries?range=`
+(ranges: 24h, 7d, 30d, 90d). Charts use 15-minute, 1-hour, 6-hour and 1-day buckets respectively.
+Downtime is *estimated* as failed checks x check interval.
+
+Demo data for long-range charts: `psql "$DATABASE_URL" -v email=you@example.com -f backend/db/seed_demo.sql`
+(remove with `DELETE FROM check_results WHERE region = 'demo';`).
+
+## Phase 4a: incidents
+
+An incident opens automatically when a monitor reaches its failure threshold (severity "critical",
+shown as Outage) or stays slower than its slow threshold for that many consecutive checks
+(severity "minor", shown as Degraded performance). It resolves when the monitor recovers, or when the
+monitor is paused. At most one incident is active per monitor, so nothing is duplicated.
+
+Endpoints: `GET /api/v1/incidents?status=active|resolved|all&monitor_id=&limit=`,
+`GET /api/v1/incidents/:id` (with timeline), `POST /api/v1/incidents/:id/updates` (add a note).
+Deleting a monitor also deletes its incidents.
