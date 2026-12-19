@@ -12,6 +12,7 @@ import type { Monitor, MonitorInput } from "@/types";
 export default function MonitorsPage() {
   const qc = useQueryClient();
   const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<Monitor | null>(null);
   const [search, setSearch] = useState("");
 
   const { data, isLoading, error } = useQuery({
@@ -19,11 +20,15 @@ export default function MonitorsPage() {
     queryFn: () => api<{ monitors: Monitor[] }>(`/monitors?q=${encodeURIComponent(search)}`),
     refetchInterval: 10_000,
   });
-  const refresh = () => qc.invalidateQueries({ queryKey: ["monitors"] });
+  const refresh = () => qc.invalidateQueries();
 
   const create = useMutation({
     mutationFn: (v: MonitorInput) => api("/monitors", { method: "POST", body: JSON.stringify(v) }),
     onSuccess: () => { setAdding(false); refresh(); },
+  });
+  const update = useMutation({
+    mutationFn: ({ id, v }: { id: string; v: MonitorInput }) => api(`/monitors/${id}`, { method: "PUT", body: JSON.stringify(v) }),
+    onSuccess: () => { setEditing(null); refresh(); },
   });
   const toggle = useMutation({
     mutationFn: (m: Monitor) => api(`/monitors/${m.id}/${m.paused ? "resume" : "pause"}`, { method: "PATCH" }),
@@ -35,20 +40,32 @@ export default function MonitorsPage() {
   });
 
   const monitors = data?.monitors ?? [];
+  const formOpen = adding || editing !== null;
+  const activeMutation = editing ? update : create;
+  const formError = activeMutation.error instanceof Error ? activeMutation.error.message : "";
+
+  function closeForm() {
+    setAdding(false);
+    setEditing(null);
+    create.reset();
+    update.reset();
+  }
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold text-white">Monitors</h1>
-        {!adding && <button className="btn-primary" onClick={() => setAdding(true)}>Add monitor</button>}
+        {!formOpen && <button className="btn-primary" onClick={() => setAdding(true)}>Add monitor</button>}
       </div>
 
-      {adding && (
+      {formOpen && (
         <MonitorForm
-          busy={create.isPending}
-          error={create.error instanceof Error ? create.error.message : ""}
-          onCancel={() => setAdding(false)}
-          onSubmit={(v) => create.mutate(v)}
+          key={editing?.id ?? "new"}
+          monitor={editing ?? undefined}
+          busy={activeMutation.isPending}
+          error={formError}
+          onCancel={closeForm}
+          onSubmit={(v) => (editing ? update.mutate({ id: editing.id, v }) : create.mutate(v))}
         />
       )}
 
@@ -68,7 +85,7 @@ export default function MonitorsPage() {
 
       {monitors.length > 0 && (
         <div className="overflow-x-auto rounded-xl border border-line bg-card">
-          <table className="w-full min-w-[760px] text-left text-sm">
+          <table className="w-full min-w-[820px] text-left text-sm">
             <thead className="border-b border-line text-muted">
               <tr>
                 <th className="px-4 py-3 font-medium">Monitor</th>
@@ -85,6 +102,7 @@ export default function MonitorsPage() {
                   <td className="px-4 py-3">
                     <Link href={`/monitors/${m.id}`} className="font-medium text-white hover:text-accent">{m.name}</Link>
                     <p className="max-w-xs truncate text-muted">{m.method} {m.url}</p>
+                    {m.group && <p className="text-xs text-muted">Group: {m.group}</p>}
                   </td>
                   <td className="px-4 py-3">
                     <StatusBadge status={m.status} />
@@ -95,11 +113,12 @@ export default function MonitorsPage() {
                   <td className="px-4 py-3 text-muted">{m.last_response_ms != null ? `${m.last_response_ms} ms` : "–"}</td>
                   <td className="px-4 py-3 text-muted">{m.paused ? "–" : timeAgo(m.last_checked_at)}</td>
                   <td className="px-4 py-3 text-muted">{m.interval_seconds / 60} min</td>
-                  <td className="space-x-2 px-4 py-3 text-right">
+                  <td className="space-x-2 whitespace-nowrap px-4 py-3 text-right">
+                    <button className="btn-ghost" onClick={() => { setAdding(false); setEditing(m); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Edit</button>
                     <button className="btn-ghost" onClick={() => toggle.mutate(m)}>{m.paused ? "Resume" : "Pause"}</button>
                     <button
                       className="btn-ghost text-bad"
-                      onClick={() => confirm(`Delete “${m.name}”? Its history will be removed.`) && remove.mutate(m)}
+                      onClick={() => confirm(`Delete “${m.name}”? Its check history and incidents will be removed.`) && remove.mutate(m)}
                     >
                       Delete
                     </button>
