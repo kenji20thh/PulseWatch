@@ -56,3 +56,44 @@ export interface MonitorInput {
   interval_seconds?: number;
   group?: string;
 }
+
+export interface SeriesPoint {
+  time: string;
+  total_checks: number;
+  failed_checks: number;
+  uptime_percent: number;
+  avg_response_ms: number;
+  min_response_ms: number;
+  max_response_ms: number;
+  downtime_seconds: number;
+}
+
+export interface Activity {
+  id: number;
+  checked_at: string;
+  success: boolean;
+  status_code: number;
+  response_ms: number;
+  error_type: string;
+  error_message: string;
+  monitor_id: string;
+  monitor_name: string;
+}
+
+export interface Overview {
+  range: string;
+  monitors: { total: number; up: number; degraded: number; down: number; paused: number; pending: number };
+  total_checks: number;
+  failed_checks: number;
+  uptime_percent: number | null;
+  avg_response_ms: number;
+  series: SeriesPoint[];
+  recent: Activity[];
+}
+
+export interface Timeseries {
+  range: string;
+  bucket_seconds: number;
+  points: SeriesPoint[];
+  estimated_downtime_seconds: number;
+}
