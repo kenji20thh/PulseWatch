@@ -8,7 +8,7 @@ const items = [
   { label: "Overview", href: "/overview" },
   { label: "Monitors", href: "/monitors" },
   { label: "Servers" },
-  { label: "Incidents" },
+  { label: "Incidents", href: "/incidents" },
   { label: "Status Pages" },
   { label: "Notifications" },
   { label: "API Keys" },
