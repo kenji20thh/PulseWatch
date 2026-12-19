@@ -148,6 +148,18 @@ func (h *Handler) Overview(c *gin.Context) {
 		return
 	}
 
+	var activeIncidents int64
+	h.DB.Model(&models.Incident{}).Where("user_id = ? AND status = ?", uid, models.IncidentActive).Count(&activeIncidents)
+	recentIncidents := []models.Incident{}
+	if err := h.DB.Where("user_id = ?", uid).Order("started_at DESC").Limit(5).Find(&recentIncidents).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "could not load overview"})
+		return
+	}
+	now := time.Now()
+	for i := range recentIncidents {
+		recentIncidents[i].FillDuration(now)
+	}
+
 	var uptime *float64
 	if agg.Total > 0 {
 		u := uptimePercent(agg.Total, agg.Failed)
@@ -165,6 +177,8 @@ func (h *Handler) Overview(c *gin.Context) {
 		"avg_response_ms": int(math.Round(agg.AvgMs)),
 		"series":          toPoints(rows, 0, bucket),
 		"recent":          recent,
+		"active_incidents": activeIncidents,
+		"recent_incidents": recentIncidents,
 	})
 }
 

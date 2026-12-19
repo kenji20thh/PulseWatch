@@ -3,19 +3,26 @@ package handlers
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
+	"log"
 	"net/http"
 	"net/url"
 	"regexp"
 	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"github.com/pulsewatch/backend/internal/incidents"
 	"github.com/pulsewatch/backend/internal/middleware"
 	"github.com/pulsewatch/backend/internal/models"
 	"gorm.io/gorm"
 )
 
-var expectedStatusRe = regexp.MustCompile(`^\d{3}(-\d{3})?(,\d{3}(-\d{3})?)*$`)
+var (
+	expectedStatusRe = regexp.MustCompile(`^\d{3}(-\d{3})?(,\d{3}(-\d{3})?)*$`)
+	headerNameRe     = regexp.MustCompile("^[!#$%&'*+.^_`|~0-9A-Za-z-]+$") // RFC 7230 token
+)
 
 type monitorInput struct {
 	Name             string            `json:"name" binding:"required,min=1,max=100"`
@@ -34,7 +41,7 @@ type monitorInput struct {
 
 // validate performs checks beyond struct tags.
 // NOTE: SSRF protection (private IPs, DNS pinning, redirect validation) is enforced
-// in the checker in Phase 2, where requests are actually made.
+// in the checker, where requests are actually made.
 func (in *monitorInput) validate() error {
 	u, err := url.Parse(in.URL)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" {
@@ -42,6 +49,17 @@ func (in *monitorInput) validate() error {
 	}
 	if in.ExpectedStatus != "" && !expectedStatusRe.MatchString(in.ExpectedStatus) {
 		return errors.New(`expected_status must look like "200-299" or "200,204"`)
+	}
+	if len(in.Headers) > 20 {
+		return errors.New("at most 20 custom headers are allowed")
+	}
+	for k, v := range in.Headers {
+		if !headerNameRe.MatchString(k) {
+			return fmt.Errorf("invalid header name %q", k)
+		}
+		if len(v) > 1000 || strings.ContainsAny(v, "\r\n\x00") {
+			return fmt.Errorf("invalid value for header %q", k)
+		}
 	}
 	return nil
 }
@@ -188,6 +206,12 @@ func (h *Handler) DeleteMonitor(c *gin.Context) {
 		return
 	}
 	err := h.DB.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Exec(`DELETE FROM incident_updates WHERE incident_id IN (SELECT id FROM incidents WHERE monitor_id = ?)`, m.ID).Error; err != nil {
+			return err
+		}
+		if err := tx.Where("monitor_id = ?", m.ID).Delete(&models.Incident{}).Error; err != nil {
+			return err
+		}
 		if err := tx.Where("monitor_id = ?", m.ID).Delete(&models.CheckResult{}).Error; err != nil {
 			return err
 		}
@@ -216,9 +240,23 @@ func (h *Handler) setPaused(c *gin.Context, paused bool) {
 	}
 	m.NextCheckAt = nil
 	m.ConsecutiveFailures = 0
-	if err := h.DB.Model(m).Select("Paused", "Status", "NextCheckAt", "ConsecutiveFailures").Updates(m).Error; err != nil {
+	m.ConsecutiveSlow = 0
+	if err := h.DB.Model(m).Select("Paused", "Status", "NextCheckAt", "ConsecutiveFailures", "ConsecutiveSlow").Updates(m).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "could not update monitor"})
 		return
+	}
+	if paused {
+		// A paused monitor produces no checks, so an open incident could never resolve itself.
+		err := h.DB.Transaction(func(tx *gorm.DB) error {
+			inc, err := incidents.Active(tx, m.ID)
+			if err != nil || inc == nil {
+				return err
+			}
+			return incidents.Close(tx, inc, "Closed automatically: monitoring was paused.", time.Now())
+		})
+		if err != nil {
+			log.Printf("closing incident of paused monitor %s failed: %v", m.ID, err)
+		}
 	}
 	c.JSON(http.StatusOK, gin.H{"monitor": m})
 }
