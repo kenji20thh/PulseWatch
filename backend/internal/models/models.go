@@ -53,6 +53,7 @@ type Monitor struct {
 	LastResponseMs      *int       `json:"last_response_ms"`
 	LastError           string     `json:"last_error"`
 	ConsecutiveFailures int        `gorm:"not null;default:0" json:"consecutive_failures"`
+	ConsecutiveSlow     int        `gorm:"not null;default:0" json:"consecutive_slow"`
 
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
@@ -69,4 +70,55 @@ type CheckResult struct {
 	ErrorType    string    `json:"error_type"`
 	ErrorMessage string    `json:"error_message"`
 	Region       string    `gorm:"not null;default:local" json:"region"`
+}
+
+const (
+	IncidentActive   = "active"
+	IncidentResolved = "resolved"
+
+	SeverityCritical = "critical" // outage: the monitor is failing
+	SeverityMinor    = "minor"    // degraded performance: responding, but slowly
+)
+
+// Incident is opened and resolved automatically by the scheduler. Monitor name and URL are
+// copied onto it so the record stays readable even if the monitor is renamed later.
+type Incident struct {
+	ID              uuid.UUID  `gorm:"type:uuid;default:gen_random_uuid();primaryKey" json:"id"`
+	UserID          uuid.UUID  `gorm:"type:uuid;not null;index" json:"-"`
+	MonitorID       uuid.UUID  `gorm:"type:uuid;not null;index" json:"monitor_id"`
+	MonitorName     string     `gorm:"not null" json:"monitor_name"`
+	MonitorURL      string     `gorm:"not null" json:"monitor_url"`
+	Title           string     `gorm:"not null" json:"title"`
+	Description     string     `json:"description"`
+	Severity        string     `gorm:"not null" json:"severity"`
+	Status          string     `gorm:"not null;index" json:"status"`
+	Cause           string     `json:"cause"`
+	StartedAt       time.Time  `gorm:"not null;index" json:"started_at"`
+	ResolvedAt      *time.Time `json:"resolved_at"`
+	DurationSeconds int        `gorm:"-" json:"duration_seconds"`
+	CreatedAt       time.Time  `json:"created_at"`
+	UpdatedAt       time.Time  `json:"updated_at"`
+}
+
+// FillDuration sets DurationSeconds: start to resolution, or start to now while active.
+func (i *Incident) FillDuration(now time.Time) {
+	end := now
+	if i.ResolvedAt != nil {
+		end = *i.ResolvedAt
+	}
+	d := int(end.Sub(i.StartedAt).Seconds())
+	if d < 0 {
+		d = 0
+	}
+	i.DurationSeconds = d
+}
+
+// IncidentUpdate is one entry in an incident's timeline: automatic ("system") or a person's note.
+type IncidentUpdate struct {
+	ID         uint      `gorm:"primaryKey" json:"id"`
+	IncidentID uuid.UUID `gorm:"type:uuid;not null;index" json:"incident_id"`
+	Kind       string    `gorm:"not null" json:"kind"` // "system" or "note"
+	Message    string    `gorm:"not null" json:"message"`
+	AuthorName string    `json:"author_name"`
+	CreatedAt  time.Time `json:"created_at"`
 }
