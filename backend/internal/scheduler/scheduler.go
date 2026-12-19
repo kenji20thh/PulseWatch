@@ -115,7 +115,7 @@ func (s *Scheduler) process(ctx context.Context, m models.Monitor) {
 		return // shutting down: an aborted check is not a failure
 	}
 
-	o := nextState(m.Status, m.ConsecutiveFailures, m.FailureThreshold, m.SlowThresholdMs, res)
+	o := nextState(m.Status, m.ConsecutiveFailures, m.ConsecutiveSlow, m.FailureThreshold, m.SlowThresholdMs, res)
 	now := time.Now()
 
 	var lastMs any // NULL unless a response was actually received
@@ -126,6 +126,7 @@ func (s *Scheduler) process(ctx context.Context, m models.Monitor) {
 		upd := tx.Model(&models.Monitor{}).Where("id = ? AND paused = false", m.ID).Updates(map[string]any{
 			"status":               o.Status,
 			"consecutive_failures": o.ConsecutiveFailures,
+			"consecutive_slow": o.ConsecutiveSlow,
 			"last_checked_at":      now,
 			"last_response_ms":     lastMs,
 			"last_error":           res.ErrorMessage,
@@ -135,6 +136,9 @@ func (s *Scheduler) process(ctx context.Context, m models.Monitor) {
 		}
 		if upd.RowsAffected == 0 {
 			return nil // deleted or paused while the check was running: drop the result
+		}
+		if err := handleIncident(tx, m, o, res, now); err != nil {
+			return err
 		}
 		return tx.Create(&models.CheckResult{
 			MonitorID: m.ID, CheckedAt: now, Success: res.Success, StatusCode: res.StatusCode,
