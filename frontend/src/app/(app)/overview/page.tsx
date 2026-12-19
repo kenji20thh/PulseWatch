@@ -1,45 +1,97 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { ResponseTimeChart, UptimeChart } from "@/components/charts";
+import RangeSelector, { type Range } from "@/components/RangeSelector";
+import StatCard from "@/components/StatCard";
 import { api } from "@/lib/api";
-import type { Monitor } from "@/types";
+import { timeAgo } from "@/lib/format";
+import type { Overview } from "@/types";
 
 export default function OverviewPage() {
+  const [range, setRange] = useState<Range>("24h");
   const { data, isLoading, error } = useQuery({
-    queryKey: ["monitors"],
-    queryFn: () => api<{ monitors: Monitor[] }>("/monitors"),
-    refetchInterval: 15_000,
+    queryKey: ["overview", range],
+    queryFn: () => api<Overview>(`/overview?range=${range}`),
+    refetchInterval: 10_000, // live updates; push (SSE) can replace this later
   });
-  const monitors = data?.monitors ?? [];
-  const count = (s: string) => monitors.filter((m) => m.status === s).length;
 
-  const stats = [
-    { label: "Monitors", value: monitors.length, color: "text-white" },
-    { label: "Operational", value: count("up"), color: "text-ok" },
-    { label: "Degraded", value: count("degraded"), color: "text-warn" },
-    { label: "Down", value: count("down"), color: "text-bad" },
-  ];
+  const m = data?.monitors;
+  const dash = (v: string | number) => (isLoading ? "–" : v);
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold text-white">Overview</h1>
-      {error && <p className="text-sm text-bad">Could not load your monitors. Refresh to try again.</p>}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {stats.map((s) => (
-          <div key={s.label} className="rounded-xl border border-line bg-card p-4">
-            <p className="text-sm text-muted">{s.label}</p>
-            <p className={`mt-1 text-3xl font-semibold ${s.color}`}>{isLoading ? "–" : s.value}</p>
-          </div>
-        ))}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold text-white">Overview</h1>
+          <p className="mt-1 flex items-center gap-2 text-xs text-muted">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-ok" aria-hidden /> Live · refreshes every 10 seconds
+          </p>
+        </div>
+        <RangeSelector value={range} onChange={setRange} />
       </div>
-      {!isLoading && monitors.length === 0 && (
+
+      {error && <p className="text-sm text-bad">Could not load the dashboard. Refresh to try again.</p>}
+
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <StatCard label="Monitors" value={dash(m?.total ?? 0)} hint={m && m.paused > 0 ? `${m.paused} paused` : undefined} />
+        <StatCard label="Operational" value={dash(m?.up ?? 0)} color="text-ok" />
+        <StatCard label="Degraded" value={dash(m?.degraded ?? 0)} color="text-warn" />
+        <StatCard label="Down" value={dash(m?.down ?? 0)} color="text-bad" />
+        <StatCard label="Uptime" value={dash(data?.uptime_percent != null ? `${data.uptime_percent}%` : "–")} hint={`Last ${range}`} />
+        <StatCard
+          label="Avg response"
+          value={dash(data && data.total_checks - data.failed_checks > 0 ? `${data.avg_response_ms} ms` : "–")}
+          hint={`Last ${range}`}
+        />
+        <StatCard
+          label="Checks"
+          value={dash(data?.total_checks ?? 0)}
+          hint={data ? `${data.failed_checks} failed` : undefined}
+        />
+        <StatCard label="Active incidents" value="–" hint="Incident tracking arrives in Phase 4" />
+      </div>
+
+      {!isLoading && m?.total === 0 ? (
         <div className="rounded-xl border border-dashed border-line p-8 text-center">
           <p className="text-slate-300">You aren’t monitoring anything yet.</p>
           <Link href="/monitors" className="btn-primary mt-4">Add your first monitor</Link>
         </div>
+      ) : (
+        <>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <ResponseTimeChart data={data?.series ?? []} range={range} />
+            <UptimeChart data={data?.series ?? []} range={range} />
+          </div>
+
+          <section>
+            <h2 className="mb-3 text-lg font-semibold text-white">Recent activity</h2>
+            {data && data.recent.length === 0 && (
+              <p className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-muted">
+                No checks have run yet. The first results appear within seconds of adding a monitor.
+              </p>
+            )}
+            {data && data.recent.length > 0 && (
+              <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-card">
+                {data.recent.map((a) => (
+                  <li key={a.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
+                    <span className={`h-2 w-2 shrink-0 rounded-full ${a.success ? "bg-ok" : "bg-bad"}`} aria-label={a.success ? "Success" : "Failed"} />
+                    <Link href={`/monitors/${a.monitor_id}`} className="w-40 shrink-0 truncate font-medium text-white hover:text-accent">
+                      {a.monitor_name}
+                    </Link>
+                    <span className="min-w-0 flex-1 truncate text-muted">
+                      {a.success ? `${a.status_code} · ${a.response_ms} ms` : a.error_message || "Check failed"}
+                    </span>
+                    <span className="shrink-0 text-xs text-muted">{timeAgo(a.checked_at)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </>
       )}
-      <p className="text-sm text-muted">Uptime, response time charts and incidents arrive with the monitoring engine.</p>
     </div>
   );
 }
