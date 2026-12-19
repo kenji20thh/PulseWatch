@@ -102,6 +102,16 @@ check "resume monitor" 200 "$(req PATCH "$API/monitors/$MID/resume" "$TOKEN1")"
 contains "status back to pending" '"status":"pending"'
 check "invalid id returns 404" 404 "$(req GET "$API/monitors/not-a-uuid" "$TOKEN1")"
 
+echo "== Dashboard and history endpoints"
+check "overview works" 200 "$(req GET "$API/overview?range=24h" "$TOKEN1")"
+contains "overview has monitor counts" '"monitors":{'
+check "overview rejects bad range" 400 "$(req GET "$API/overview?range=5y" "$TOKEN1")"
+check "overview needs auth" 401 "$(req GET "$API/overview")"
+check "results endpoint works" 200 "$(req GET "$API/monitors/$MID/results?range=7d" "$TOKEN1")"
+check "stats endpoint works" 200 "$(req GET "$API/monitors/$MID/stats?range=30d" "$TOKEN1")"
+check "timeseries works" 200 "$(req GET "$API/monitors/$MID/timeseries?range=90d" "$TOKEN1")"
+contains "timeseries has points array" '"points":'
+
 echo "== Data isolation (user 2 must not touch user 1's data)"
 req POST "$API/auth/register" "" "{\"name\":\"User Two\",\"email\":\"$EMAIL2\",\"password\":\"$PASS\"}" > /dev/null
 TOKEN2=$(extract token)
@@ -109,6 +119,8 @@ check "user 2 cannot read user 1 monitor" 404 "$(req GET "$API/monitors/$MID" "$
 check "user 2 cannot update it" 404 "$(req PUT "$API/monitors/$MID" "$TOKEN2" '{"name":"Hacked","url":"https://evil.com"}')"
 check "user 2 cannot pause it" 404 "$(req PATCH "$API/monitors/$MID/pause" "$TOKEN2")"
 check "user 2 cannot delete it" 404 "$(req DELETE "$API/monitors/$MID" "$TOKEN2")"
+check "user 2 cannot read its results" 404 "$(req GET "$API/monitors/$MID/results" "$TOKEN2")"
+check "user 2 cannot read its timeseries" 404 "$(req GET "$API/monitors/$MID/timeseries" "$TOKEN2")"
 req GET "$API/monitors" "$TOKEN2" > /dev/null
 lacks "user 2 list does not include it" "$MID"
 

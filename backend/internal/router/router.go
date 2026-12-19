@@ -46,6 +46,7 @@ func New(db *gorm.DB, cfg *config.Config) *gin.Engine {
 
 		authed := v1.Group("", middleware.Auth(cfg.JWTSecret))
 		authed.GET("/me", h.Me)
+		authed.GET("/overview", h.Overview)
 
 		mon := authed.Group("/monitors")
 		mon.GET("", h.ListMonitors)
@@ -57,6 +58,7 @@ func New(db *gorm.DB, cfg *config.Config) *gin.Engine {
 		mon.PATCH("/:id/resume", h.ResumeMonitor)
 		mon.GET("/:id/results", h.MonitorResults)
 		mon.GET("/:id/stats", h.MonitorStats)
+		mon.GET("/:id/timeseries", h.MonitorTimeseries)
 	}
 	return r
 }
