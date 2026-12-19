@@ -47,6 +47,9 @@ func New(db *gorm.DB, cfg *config.Config) *gin.Engine {
 		authed := v1.Group("", middleware.Auth(cfg.JWTSecret))
 		authed.GET("/me", h.Me)
 		authed.GET("/overview", h.Overview)
+		authed.GET("/incidents", h.ListIncidents)
+		authed.GET("/incidents/:id", h.GetIncident)
+		authed.POST("/incidents/:id/updates", h.AddIncidentUpdate)
 
 		mon := authed.Group("/monitors")
 		mon.GET("", h.ListMonitors)
