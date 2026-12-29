@@ -134,6 +134,9 @@ func Run(ctx context.Context, db *gorm.DB, c Config) {
 			update = map[string]any{"last_error": err.Error()}
 		} else {
 			log.Printf("mailer: email %d sent", n.ID)
+			if n.Sensitive {
+				update["body"] = "(removed after sending)"
+			}
 		}
 		if err := db.Model(&n).Updates(update).Error; err != nil {
 			log.Printf("mailer: saving email %d failed: %v", n.ID, err)
