@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import Sidebar from "@/components/Sidebar";
+import VerifyBanner from "@/components/VerifyBanner";
 import { useAuth } from "@/lib/auth";
 
 export default function AppLayout({ children }: { children: ReactNode }) {
@@ -18,7 +19,10 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-screen">
       <Sidebar />
-      <main className="min-w-0 flex-1 p-4 md:p-8">{children}</main>
+      <main className="min-w-0 flex-1 p-4 md:p-8">
+        <VerifyBanner />
+        {children}
+      </main>
     </div>
   );
 }
