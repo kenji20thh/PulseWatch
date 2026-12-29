@@ -6,6 +6,7 @@ import (
 	"strconv"
 
 	"github.com/joho/godotenv"
+	"github.com/pulsewatch/backend/internal/mailer"
 )
 
 type Config struct {
@@ -18,6 +19,8 @@ type Config struct {
 	WorkerCount         int  // concurrent monitor checks
 	RetentionDays       int  // how long check results are kept
 	AllowPrivateTargets bool // DEV ONLY: disables SSRF protection
+
+	SMTP mailer.Config // email alerts; off when SMTP_HOST is empty
 }
 
 func Load() (*Config, error) {
@@ -32,6 +35,11 @@ func Load() (*Config, error) {
 		WorkerCount:         getInt("WORKER_COUNT", 20),
 		RetentionDays:       getInt("RETENTION_DAYS", 90),
 		AllowPrivateTargets: os.Getenv("ALLOW_PRIVATE_TARGETS") == "true",
+		SMTP: mailer.Config{
+			Host: os.Getenv("SMTP_HOST"), Port: get("SMTP_PORT", "587"),
+			Username: os.Getenv("SMTP_USERNAME"), Password: os.Getenv("SMTP_PASSWORD"),
+			From: os.Getenv("SMTP_FROM"),
+		},
 	}
 	if c.DatabaseURL == "" {
 		return nil, errors.New("DATABASE_URL is required")
