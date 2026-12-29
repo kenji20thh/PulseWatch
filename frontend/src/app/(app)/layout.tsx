@@ -17,7 +17,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   if (loading || !user) return <div className="p-8 text-sm text-muted">Loading…</div>;
 
   return (
-    <div className="flex min-h-screen">
+    <div className="flex min-h-screen flex-col md:flex-row">
       <Sidebar />
       <main className="min-w-0 flex-1 p-4 md:p-8">
         <VerifyBanner />

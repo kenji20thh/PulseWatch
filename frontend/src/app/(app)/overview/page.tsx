@@ -110,7 +110,7 @@ export default function OverviewPage() {
                 {data.recent.map((a) => (
                   <li key={a.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
                     <span className={`h-2 w-2 shrink-0 rounded-full ${a.success ? "bg-ok" : "bg-bad"}`} aria-label={a.success ? "Success" : "Failed"} />
-                    <Link href={`/monitors/${a.monitor_id}`} className="w-40 shrink-0 truncate font-medium text-white hover:text-accent">
+                    <Link href={`/monitors/${a.monitor_id}`} className="w-24 shrink-0 sm:w-40 truncate font-medium text-white hover:text-accent">
                       {a.monitor_name}
                     </Link>
                     <span className="min-w-0 flex-1 truncate text-muted">
