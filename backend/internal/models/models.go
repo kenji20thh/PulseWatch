@@ -30,6 +30,11 @@ type User struct {
 	VerifyTokenHash string     `gorm:"index" json:"-"`
 	VerifyExpiresAt *time.Time `json:"-"`
 
+	ResetTokenHash string     `gorm:"index" json:"-"`
+	ResetExpiresAt *time.Time `json:"-"`
+	// Raised on every password reset, which signs out all older sessions.
+	TokenVersion int `gorm:"not null;default:0" json:"-"`
+
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
 }
@@ -138,6 +143,7 @@ type EmailNotification struct {
 	NextAttemptAt time.Time  `gorm:"not null;index"`
 	SentAt        *time.Time `gorm:"index"`
 	LastError     string
+	Sensitive     bool `gorm:"not null;default:false"` // body holds a secret link; erased once sent
 	CreatedAt     time.Time
 }
 
