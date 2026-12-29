@@ -7,7 +7,7 @@ import { useAuth } from "@/lib/auth";
 const items = [
   { label: "Overview", href: "/overview" },
   { label: "Monitors", href: "/monitors" },
-  { label: "Servers" },
+  { label: "Servers", href: "/servers" },
   { label: "Incidents", href: "/incidents" },
   { label: "Status Pages" },
   { label: "Notifications" },

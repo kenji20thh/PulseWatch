@@ -28,7 +28,7 @@ export function ChartCard({ title, subtitle, empty, children }: {
       {subtitle && <p className="text-xs text-muted">{subtitle}</p>}
       <div className="mt-3 h-56">
         {empty ? (
-          <div className="flex h-full items-center justify-center text-sm text-muted">No checks in this period yet.</div>
+          <div className="flex h-full items-center justify-center text-sm text-muted">No data in this period yet.</div>
         ) : (
           children
         )}
