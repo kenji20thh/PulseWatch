@@ -1,6 +1,7 @@
 export type MonitorStatus = "pending" | "up" | "degraded" | "down" | "paused";
 
 export interface User {
+  email_verified: boolean;
   id: string;
   email: string;
   name: string;
