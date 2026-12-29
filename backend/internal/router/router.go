@@ -44,12 +44,19 @@ func New(db *gorm.DB, cfg *config.Config) *gin.Engine {
 		v1.POST("/auth/register", h.Register)
 		v1.POST("/auth/login", h.Login)
 
+		v1.POST("/agent/metrics", h.AgentReport) // server token, not a user login
+
 		authed := v1.Group("", middleware.Auth(cfg.JWTSecret))
 		authed.GET("/me", h.Me)
 		authed.GET("/overview", h.Overview)
 		authed.GET("/incidents", h.ListIncidents)
 		authed.GET("/incidents/:id", h.GetIncident)
 		authed.POST("/incidents/:id/updates", h.AddIncidentUpdate)
+
+		authed.GET("/servers", h.ListServers)
+		authed.POST("/servers", h.CreateServer)
+		authed.GET("/servers/:id", h.GetServer)
+		authed.DELETE("/servers/:id", h.DeleteServer)
 
 		mon := authed.Group("/monitors")
 		mon.GET("", h.ListMonitors)
