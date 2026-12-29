@@ -122,3 +122,48 @@ type IncidentUpdate struct {
 	AuthorName string    `json:"author_name"`
 	CreatedAt  time.Time `json:"created_at"`
 }
+
+// EmailNotification is one alert email waiting to be sent, or already sent.
+type EmailNotification struct {
+	ID            uint       `gorm:"primaryKey"`
+	Recipient     string     `gorm:"not null"`
+	Subject       string     `gorm:"not null"`
+	Body          string     `gorm:"not null"`
+	Attempts      int        `gorm:"not null;default:0"`
+	NextAttemptAt time.Time  `gorm:"not null;index"`
+	SentAt        *time.Time `gorm:"index"`
+	LastError     string
+	CreatedAt     time.Time
+}
+
+// Sample is one set of readings sent by an agent.
+type Sample struct {
+	CPUPercent    float64 `json:"cpu_percent" binding:"min=0,max=100"`
+	MemUsed       uint64  `json:"mem_used"`
+	MemTotal      uint64  `json:"mem_total" binding:"required"`
+	DiskUsed      uint64  `json:"disk_used"`
+	DiskTotal     uint64  `json:"disk_total" binding:"required"`
+	NetRxBps      uint64  `json:"net_rx_bps"`
+	NetTxBps      uint64  `json:"net_tx_bps"`
+	UptimeSeconds uint64  `json:"uptime_seconds"`
+}
+
+// Server is a machine that reports through the agent. Only a hash of its token is stored.
+type Server struct {
+	ID         uuid.UUID  `gorm:"type:uuid;default:gen_random_uuid();primaryKey" json:"id"`
+	UserID     uuid.UUID  `gorm:"type:uuid;not null;index" json:"-"`
+	Name       string     `gorm:"not null" json:"name"`
+	TokenHash  string     `gorm:"not null;uniqueIndex" json:"-"`
+	Hostname   string     `json:"hostname"`
+	LastSeenAt *time.Time `json:"last_seen_at"`
+	Online     bool       `gorm:"-" json:"online"`
+	CreatedAt  time.Time  `json:"created_at"`
+}
+
+// ServerMetric is one stored Sample.
+type ServerMetric struct {
+	ID       uint      `gorm:"primaryKey" json:"-"`
+	ServerID uuid.UUID `gorm:"type:uuid;not null;index:idx_server_metrics,priority:1" json:"-"`
+	At       time.Time `gorm:"not null;index:idx_server_metrics,priority:2;index" json:"at"`
+	Sample
+}
