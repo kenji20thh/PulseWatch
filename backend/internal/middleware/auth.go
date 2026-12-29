@@ -1,12 +1,15 @@
 package middleware
 
 import (
+	"errors"
 	"net/http"
 	"strings"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"github.com/pulsewatch/backend/internal/auth"
+	"github.com/pulsewatch/backend/internal/models"
+	"gorm.io/gorm"
 )
 
 const (
@@ -14,7 +17,7 @@ const (
 	ctxRole   = "role"
 )
 
-func Auth(secret string) gin.HandlerFunc {
+func Auth(secret string, db *gorm.DB) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		h := c.GetHeader("Authorization")
 		token, ok := strings.CutPrefix(h, "Bearer ")
@@ -30,6 +33,19 @@ func Auth(secret string) gin.HandlerFunc {
 		id, err := uuid.Parse(claims.Subject)
 		if err != nil {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid token subject"})
+			return
+		}
+		var user models.User
+		if err := db.Select("token_version").First(&user, "id = ?", id).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid or expired token"})
+			} else {
+				c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"error": "could not check your session"})
+			}
+			return
+		}
+		if claims.Version != user.TokenVersion {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid or expired token"})
 			return
 		}
 		c.Set(ctxUserID, id)
