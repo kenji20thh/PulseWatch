@@ -72,10 +72,13 @@ func checkServer(tx *gorm.DB, id string, now time.Time) error {
 	}
 	srv := found[0]
 	var user models.User
-	if err := tx.Select("email").First(&user, "id = ?", srv.UserID).Error; err != nil {
+	if err := tx.Select("email", "email_verified").First(&user, "id = ?", srv.UserID).Error; err != nil {
 		return err
 	}
 	send := func(subject string) error {
+		if !user.EmailVerified {
+			return nil
+		}
 		return tx.Create(&models.EmailNotification{
 			Recipient: user.Email, Subject: "[PulseWatch] " + srv.Name + " " + subject,
 			Body:          fmt.Sprintf("Server: %s\n%s\nTime: %s", srv.Name, subject, now.UTC().Format("2006-01-02 15:04 UTC")),
