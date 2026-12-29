@@ -9,7 +9,8 @@ import (
 )
 
 type Claims struct {
-	Role string `json:"role"`
+	Role    string `json:"role"`
+	Version int    `json:"ver"` // must match the user's TokenVersion
 	jwt.RegisteredClaims
 }
 
@@ -22,10 +23,11 @@ func CheckPassword(hash, pw string) bool {
 	return bcrypt.CompareHashAndPassword([]byte(hash), []byte(pw)) == nil
 }
 
-func IssueToken(secret, userID, role string, ttl time.Duration) (string, error) {
+func IssueToken(secret, userID, role string, version int, ttl time.Duration) (string, error) {
 	now := time.Now()
 	claims := Claims{
-		Role: role,
+		Role:    role,
+		Version: version,
 		RegisteredClaims: jwt.RegisteredClaims{
 			Subject:   userID,
 			IssuedAt:  jwt.NewNumericDate(now),
