@@ -18,8 +18,11 @@ func New(db *gorm.DB, cfg *config.Config) *gin.Engine {
 		gin.SetMode(gin.ReleaseMode)
 	}
 	r := gin.New()
-	// Ignore X-Forwarded-For so clients cannot fake their IP. List your proxy here if you add one.
-	_ = r.SetTrustedProxies(nil)
+	// X-Forwarded-For is believed only from the proxies in TRUSTED_PROXIES, so clients
+	// cannot fake their IP. The rate limits below count by that IP.
+	if err := r.SetTrustedProxies(cfg.TrustedProxies); err != nil {
+		panic("trusted proxies: " + err.Error()) // config.Load has already validated them
+	}
 	r.Use(gin.Recovery(), gin.Logger())
 	r.Use(cors.New(cors.Config{
 		AllowOrigins: []string{cfg.CORSOrigin},
