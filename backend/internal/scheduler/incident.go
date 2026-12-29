@@ -13,7 +13,7 @@ import (
 // handleIncident opens, escalates, downgrades or resolves the monitor's incident.
 // It runs inside the same transaction as the result, so a monitor's status, its check result
 // and its incident never disagree.
-func handleIncident(tx *gorm.DB, m models.Monitor, o outcome, res checker.Result, now time.Time) error {
+func handleIncident(tx *gorm.DB, m models.Monitor, o outcome, res checker.Result, now time.Time, email bool) error {
 	active, err := incidents.Active(tx, m.ID)
 	if err != nil {
 		return err
@@ -24,6 +24,7 @@ func handleIncident(tx *gorm.DB, m models.Monitor, o outcome, res checker.Result
 	}
 	action, newSeverity := incidents.Decide(severity, o.Health)
 
+	var detail string
 	switch action {
 	case incidents.ActOpen:
 		desc, msg := openText(m, o, res, newSeverity)
@@ -31,17 +32,22 @@ func handleIncident(tx *gorm.DB, m models.Monitor, o outcome, res checker.Result
 		if newSeverity == models.SeverityMinor {
 			cause = "slow"
 		}
-		return incidents.Create(tx, &m, newSeverity, desc, cause, msg, now)
+		detail = msg
+		err = incidents.Create(tx, &m, newSeverity, desc, cause, msg, now)
 	case incidents.ActEscalate:
-		return incidents.SetSeverity(tx, active, newSeverity, "Escalated to an outage: "+failureText(res), now)
+		detail = "Escalated to an outage: " + failureText(res)
+		err = incidents.SetSeverity(tx, active, newSeverity, detail, now)
 	case incidents.ActDowngrade:
 		msg := fmt.Sprintf("The monitor is responding again but slowly (%d ms, threshold %d ms).", res.ResponseMs, m.SlowThresholdMs)
-		return incidents.SetSeverity(tx, active, newSeverity, msg, now)
+		err = incidents.SetSeverity(tx, active, newSeverity, msg, now)
 	case incidents.ActResolve:
-		msg := fmt.Sprintf("Resolved automatically: the monitor is responding again (HTTP %d, %d ms).", res.StatusCode, res.ResponseMs)
-		return incidents.Close(tx, active, msg, now)
+		detail = fmt.Sprintf("Resolved automatically: the monitor is responding again (HTTP %d, %d ms).", res.StatusCode, res.ResponseMs)
+		err = incidents.Close(tx, active, detail, now)
 	}
-	return nil
+	if err != nil || !email {
+		return err
+	}
+	return notify(tx, m, action, newSeverity, detail, now)
 }
 
 func failureText(res checker.Result) string {

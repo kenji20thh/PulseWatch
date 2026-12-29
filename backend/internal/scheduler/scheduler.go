@@ -27,6 +27,8 @@ WHERE m.id IN (
 RETURNING m.*`
 
 type Scheduler struct {
+	EmailAlerts bool // queue an email when an incident changes
+
 	db            *gorm.DB
 	chk           *checker.Checker
 	workers       int
@@ -126,7 +128,7 @@ func (s *Scheduler) process(ctx context.Context, m models.Monitor) {
 		upd := tx.Model(&models.Monitor{}).Where("id = ? AND paused = false", m.ID).Updates(map[string]any{
 			"status":               o.Status,
 			"consecutive_failures": o.ConsecutiveFailures,
-			"consecutive_slow": o.ConsecutiveSlow,
+			"consecutive_slow":     o.ConsecutiveSlow,
 			"last_checked_at":      now,
 			"last_response_ms":     lastMs,
 			"last_error":           res.ErrorMessage,
@@ -137,7 +139,7 @@ func (s *Scheduler) process(ctx context.Context, m models.Monitor) {
 		if upd.RowsAffected == 0 {
 			return nil // deleted or paused while the check was running: drop the result
 		}
-		if err := handleIncident(tx, m, o, res, now); err != nil {
+		if err := handleIncident(tx, m, o, res, now, s.EmailAlerts); err != nil {
 			return err
 		}
 		return tx.Create(&models.CheckResult{
@@ -167,6 +169,9 @@ func (s *Scheduler) retentionLoop(ctx context.Context) {
 
 func (s *Scheduler) purge() {
 	cutoff := time.Now().AddDate(0, 0, -s.retentionDays)
+	if err := s.db.Exec(`DELETE FROM server_metrics WHERE at < ?`, cutoff).Error; err != nil {
+		log.Printf("retention: server metrics purge failed: %v", err)
+	}
 	const batch = 10000
 	var total int64
 	for {
