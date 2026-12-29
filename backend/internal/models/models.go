@@ -157,7 +157,14 @@ type Server struct {
 	Hostname   string     `json:"hostname"`
 	LastSeenAt *time.Time `json:"last_seen_at"`
 	Online     bool       `gorm:"-" json:"online"`
-	CreatedAt  time.Time  `json:"created_at"`
+
+	// Alerts already sent and not yet recovered.
+	AlertOffline bool `gorm:"not null;default:false" json:"-"`
+	AlertCPU     bool `gorm:"not null;default:false" json:"-"`
+	AlertMemory  bool `gorm:"not null;default:false" json:"-"`
+	AlertDisk    bool `gorm:"not null;default:false" json:"-"`
+
+	CreatedAt time.Time `json:"created_at"`
 }
 
 // ServerMetric is one stored Sample.
