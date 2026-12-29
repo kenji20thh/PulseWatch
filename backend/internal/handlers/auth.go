@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"errors"
+	"log"
 	"net/http"
 	"strings"
 	"time"
@@ -50,6 +51,9 @@ func (h *Handler) Register(c *gin.Context) {
 		}
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "could not create account"})
 		return
+	}
+	if err := h.queueVerification(&user); err != nil {
+		log.Printf("verification email for user %s: %v", user.ID, err) // they can request another
 	}
 	h.respondWithToken(c, http.StatusCreated, &user)
 }
