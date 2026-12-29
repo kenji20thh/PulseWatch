@@ -29,7 +29,8 @@ type loginInput struct {
 
 func (h *Handler) Register(c *gin.Context) {
 	var in registerInput
-	if err := c.ShouldBindJSON(&in); err != nil {
+	// bcrypt's limit is 72 bytes, and the max tag counts characters.
+	if err := c.ShouldBindJSON(&in); err != nil || len(in.Password) > 72 {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid input: name, a valid email and a password of 8-72 characters are required"})
 		return
 	}
