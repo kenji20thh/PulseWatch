@@ -25,7 +25,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     api<{ user: User }>("/me")
       .then((r) => setUser(r.user))
-      .catch(() => tokenStore.clear())
+      // api() already clears a rejected token. Keep it when the API is just unreachable.
+      .catch(() => {})
       .finally(() => setLoading(false));
   }, []);
 
