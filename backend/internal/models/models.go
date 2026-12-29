@@ -25,8 +25,13 @@ type User struct {
 	Name         string    `gorm:"not null" json:"name"`
 	PasswordHash string    `gorm:"not null" json:"-"`
 	Role         string    `gorm:"not null;default:user" json:"role"`
-	CreatedAt    time.Time `json:"created_at"`
-	UpdatedAt    time.Time `json:"updated_at"`
+
+	EmailVerified   bool       `gorm:"not null;default:false" json:"email_verified"`
+	VerifyTokenHash string     `gorm:"index" json:"-"`
+	VerifyExpiresAt *time.Time `json:"-"`
+
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
 type Monitor struct {

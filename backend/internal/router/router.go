@@ -18,6 +18,8 @@ func New(db *gorm.DB, cfg *config.Config) *gin.Engine {
 		gin.SetMode(gin.ReleaseMode)
 	}
 	r := gin.New()
+	// Ignore X-Forwarded-For so clients cannot fake their IP. List your proxy here if you add one.
+	_ = r.SetTrustedProxies(nil)
 	r.Use(gin.Recovery(), gin.Logger())
 	r.Use(cors.New(cors.Config{
 		AllowOrigins: []string{cfg.CORSOrigin},
@@ -41,13 +43,15 @@ func New(db *gorm.DB, cfg *config.Config) *gin.Engine {
 
 	v1 := r.Group("/api/v1")
 	{
-		v1.POST("/auth/register", h.Register)
-		v1.POST("/auth/login", h.Login)
+		v1.POST("/auth/register", middleware.RateLimit(5, time.Hour), h.Register)
+		v1.POST("/auth/login", middleware.RateLimit(10, 15*time.Minute), h.Login)
+		v1.POST("/auth/verify", middleware.RateLimit(20, time.Hour), h.VerifyEmail)
 
 		v1.POST("/agent/metrics", h.AgentReport) // server token, not a user login
 
 		authed := v1.Group("", middleware.Auth(cfg.JWTSecret))
 		authed.GET("/me", h.Me)
+		authed.POST("/auth/verify/send", middleware.RateLimit(3, time.Hour), h.SendVerification)
 		authed.GET("/overview", h.Overview)
 		authed.GET("/incidents", h.ListIncidents)
 		authed.GET("/incidents/:id", h.GetIncident)
