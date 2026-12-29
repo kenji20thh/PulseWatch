@@ -46,10 +46,12 @@ func New(db *gorm.DB, cfg *config.Config) *gin.Engine {
 		v1.POST("/auth/register", middleware.RateLimit(5, time.Hour), h.Register)
 		v1.POST("/auth/login", middleware.RateLimit(10, 15*time.Minute), h.Login)
 		v1.POST("/auth/verify", middleware.RateLimit(20, time.Hour), h.VerifyEmail)
+		v1.POST("/auth/password/forgot", middleware.RateLimit(5, time.Hour), h.ForgotPassword)
+		v1.POST("/auth/password/reset", middleware.RateLimit(10, time.Hour), h.ResetPassword)
 
 		v1.POST("/agent/metrics", h.AgentReport) // server token, not a user login
 
-		authed := v1.Group("", middleware.Auth(cfg.JWTSecret))
+		authed := v1.Group("", middleware.Auth(cfg.JWTSecret, db))
 		authed.GET("/me", h.Me)
 		authed.POST("/auth/verify/send", middleware.RateLimit(3, time.Hour), h.SendVerification)
 		authed.GET("/overview", h.Overview)
