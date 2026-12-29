@@ -29,11 +29,18 @@ func Connect(url string) (*gorm.DB, error) {
 
 // Migrate uses AutoMigrate for now; switch to versioned migrations before production (Phase 7).
 func Migrate(db *gorm.DB) error {
+	// Accounts created before email verification existed stay verified.
+	backfill := db.Migrator().HasTable(&models.User{}) && !db.Migrator().HasColumn(&models.User{}, "EmailVerified")
 	if err := db.AutoMigrate(&models.User{}, &models.Monitor{}, &models.CheckResult{},
 		&models.Incident{}, &models.IncidentUpdate{},
 		&models.EmailNotification{},
 		&models.Server{}, &models.ServerMetric{}); err != nil {
 		return err
+	}
+	if backfill {
+		if err := db.Exec(`UPDATE users SET email_verified = true`).Error; err != nil {
+			return err
+		}
 	}
 	// Guarantees at most one active incident per monitor, even under concurrency.
 	return db.Exec(`CREATE UNIQUE INDEX IF NOT EXISTS idx_incidents_one_active ON incidents (monitor_id) WHERE status = 'active'`).Error
