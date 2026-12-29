@@ -132,3 +132,23 @@ export interface IncidentUpdate {
   author_name: string;
   created_at: string;
 }
+
+export interface Server {
+  id: string;
+  name: string;
+  hostname: string;
+  last_seen_at: string | null;
+  online: boolean;
+}
+
+export interface ServerMetric {
+  at: string;
+  cpu_percent: number;
+  mem_used: number;
+  mem_total: number;
+  disk_used: number;
+  disk_total: number;
+  net_rx_bps: number;
+  net_tx_bps: number;
+  uptime_seconds: number;
+}
