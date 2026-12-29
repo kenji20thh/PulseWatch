@@ -4,6 +4,8 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 	"time"
@@ -43,7 +45,11 @@ func (h *Handler) CreateServer(c *gin.Context) {
 	}
 	token := "pw_" + hex.EncodeToString(raw)
 	s := models.Server{UserID: middleware.UserID(c), Name: strings.TrimSpace(in.Name), TokenHash: hashToken(token)}
-	if err := h.DB.Create(&s).Error; err != nil {
+	if err := h.createWithinLimit(s.UserID, h.Cfg.MaxServersPerUser, &s); err != nil {
+		if errors.Is(err, errLimitReached) {
+			c.JSON(http.StatusForbidden, gin.H{"error": fmt.Sprintf("you have reached the limit of %d servers. Delete one to add another", h.Cfg.MaxServersPerUser)})
+			return
+		}
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "could not create server"})
 		return
 	}

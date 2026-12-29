@@ -158,7 +158,11 @@ func (h *Handler) CreateMonitor(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid headers"})
 		return
 	}
-	if err := h.DB.Create(&m).Error; err != nil {
+	if err := h.createWithinLimit(m.UserID, h.Cfg.MaxMonitorsPerUser, &m); err != nil {
+		if errors.Is(err, errLimitReached) {
+			c.JSON(http.StatusForbidden, gin.H{"error": fmt.Sprintf("you have reached the limit of %d monitors. Delete one to add another", h.Cfg.MaxMonitorsPerUser)})
+			return
+		}
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "could not create monitor"})
 		return
 	}
