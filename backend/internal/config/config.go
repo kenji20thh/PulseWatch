@@ -26,6 +26,9 @@ type Config struct {
 	RetentionDays       int  // how long check results are kept
 	AllowPrivateTargets bool // DEV ONLY: disables SSRF protection
 
+	MaxMonitorsPerUser int
+	MaxServersPerUser  int
+
 	SMTP mailer.Config // email alerts; off when SMTP_HOST is empty
 }
 
@@ -41,6 +44,8 @@ func Load() (*Config, error) {
 		WorkerCount:         getInt("WORKER_COUNT", 20),
 		RetentionDays:       getInt("RETENTION_DAYS", 90),
 		AllowPrivateTargets: os.Getenv("ALLOW_PRIVATE_TARGETS") == "true",
+		MaxMonitorsPerUser:  getInt("MAX_MONITORS_PER_USER", 20),
+		MaxServersPerUser:   getInt("MAX_SERVERS_PER_USER", 5),
 		SMTP: mailer.Config{
 			Host: os.Getenv("SMTP_HOST"), Port: get("SMTP_PORT", "587"),
 			Username: os.Getenv("SMTP_USERNAME"), Password: os.Getenv("SMTP_PASSWORD"),
@@ -63,6 +68,9 @@ func Load() (*Config, error) {
 	}
 	if c.RetentionDays < 1 {
 		return nil, errors.New("RETENTION_DAYS must be at least 1")
+	}
+	if c.MaxMonitorsPerUser < 1 || c.MaxServersPerUser < 1 {
+		return nil, errors.New("MAX_MONITORS_PER_USER and MAX_SERVERS_PER_USER must be at least 1")
 	}
 	if c.AllowPrivateTargets && c.Env == "production" {
 		return nil, errors.New("ALLOW_PRIVATE_TARGETS must not be enabled in production")
