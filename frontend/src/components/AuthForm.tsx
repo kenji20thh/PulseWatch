@@ -57,6 +57,11 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
             onChange={(e) => setPassword(e.target.value)} minLength={isLogin ? undefined : 8} required
           />
           {!isLogin && <p className="mt-1 text-xs text-muted">At least 8 characters.</p>}
+          {isLogin && (
+            <p className="mt-1.5 text-right text-sm">
+              <Link href="/forgot-password" className="text-accent hover:underline">Forgot your password?</Link>
+            </p>
+          )}
         </div>
 
         {error && <p role="alert" className="rounded-md border border-bad/30 bg-bad/10 px-3 py-2 text-sm text-bad">{error}</p>}
