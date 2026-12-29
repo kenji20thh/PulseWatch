@@ -40,6 +40,9 @@ func main() {
 	sched := scheduler.New(db, checker.New(cfg.AllowPrivateTargets), cfg.WorkerCount, cfg.RetentionDays)
 	sched.EmailAlerts = cfg.SMTP.Enabled()
 	go mailer.Run(ctx, db, cfg.SMTP)
+	if cfg.SMTP.Enabled() {
+		go sched.RunServerAlerts(ctx)
+	}
 	schedDone := make(chan struct{})
 	go func() {
 		sched.Run(ctx)
