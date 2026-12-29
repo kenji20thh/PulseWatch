@@ -84,7 +84,7 @@ func (h *Handler) Me(c *gin.Context) {
 }
 
 func (h *Handler) respondWithToken(c *gin.Context, status int, u *models.User) {
-	token, err := auth.IssueToken(h.Cfg.JWTSecret, u.ID.String(), u.Role, tokenTTL)
+	token, err := auth.IssueToken(h.Cfg.JWTSecret, u.ID.String(), u.Role, u.TokenVersion, tokenTTL)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "could not issue token"})
 		return
