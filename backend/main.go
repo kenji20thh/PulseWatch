@@ -13,6 +13,7 @@ import (
 	"github.com/pulsewatch/backend/internal/checker"
 	"github.com/pulsewatch/backend/internal/config"
 	"github.com/pulsewatch/backend/internal/database"
+	"github.com/pulsewatch/backend/internal/mailer"
 	"github.com/pulsewatch/backend/internal/router"
 	"github.com/pulsewatch/backend/internal/scheduler"
 )
@@ -37,6 +38,8 @@ func main() {
 	defer stop()
 
 	sched := scheduler.New(db, checker.New(cfg.AllowPrivateTargets), cfg.WorkerCount, cfg.RetentionDays)
+	sched.EmailAlerts = cfg.SMTP.Enabled()
+	go mailer.Run(ctx, db, cfg.SMTP)
 	schedDone := make(chan struct{})
 	go func() {
 		sched.Run(ctx)
