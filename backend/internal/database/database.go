@@ -30,7 +30,9 @@ func Connect(url string) (*gorm.DB, error) {
 // Migrate uses AutoMigrate for now; switch to versioned migrations before production (Phase 7).
 func Migrate(db *gorm.DB) error {
 	if err := db.AutoMigrate(&models.User{}, &models.Monitor{}, &models.CheckResult{},
-		&models.Incident{}, &models.IncidentUpdate{}); err != nil {
+		&models.Incident{}, &models.IncidentUpdate{},
+		&models.EmailNotification{},
+		&models.Server{}, &models.ServerMetric{}); err != nil {
 		return err
 	}
 	// Guarantees at most one active incident per monitor, even under concurrency.
