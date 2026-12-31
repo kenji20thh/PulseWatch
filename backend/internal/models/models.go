@@ -35,6 +35,8 @@ type User struct {
 	// Raised on every password reset, which signs out all older sessions.
 	TokenVersion int `gorm:"not null;default:0" json:"-"`
 
+	AlertsOff bool `gorm:"not null;default:false" json:"-"`
+
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
 }
