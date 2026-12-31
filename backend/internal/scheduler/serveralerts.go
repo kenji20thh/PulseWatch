@@ -72,11 +72,11 @@ func checkServer(tx *gorm.DB, id string, now time.Time) error {
 	}
 	srv := found[0]
 	var user models.User
-	if err := tx.Select("email", "email_verified").First(&user, "id = ?", srv.UserID).Error; err != nil {
+	if err := tx.Select("email", "email_verified", "alerts_off").First(&user, "id = ?", srv.UserID).Error; err != nil {
 		return err
 	}
 	send := func(subject string) error {
-		if !user.EmailVerified {
+		if !user.EmailVerified || user.AlertsOff {
 			return nil
 		}
 		return tx.Create(&models.EmailNotification{

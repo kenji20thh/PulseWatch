@@ -12,10 +12,10 @@ import (
 // queueEmail saves an alert for the monitor's owner in the incident's transaction.
 func queueEmail(tx *gorm.DB, m models.Monitor, subject, detail string, now time.Time) error {
 	var user models.User
-	if err := tx.Select("email", "email_verified").First(&user, "id = ?", m.UserID).Error; err != nil {
+	if err := tx.Select("email", "email_verified", "alerts_off").First(&user, "id = ?", m.UserID).Error; err != nil {
 		return err
 	}
-	if !user.EmailVerified {
+	if !user.EmailVerified || user.AlertsOff {
 		return nil // never email an address nobody has proved they own
 	}
 	return tx.Create(&models.EmailNotification{
