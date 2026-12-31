@@ -20,13 +20,13 @@ export default function ServersPage() {
       {error && <p className="text-sm text-bad">Could not load servers. Refresh to try again.</p>}
       {isLoading && <p className="text-sm text-muted">Loading servers…</p>}
       {data && servers.length === 0 && (
-        <p className="rounded-xl border border-dashed border-line p-8 text-center text-slate-300">
+        <p className="rounded-2xl border border-dashed border-line p-8 text-center text-slate-300">
           No servers yet. Run the agent on a Linux machine: <code>go run ./agent</code>
         </p>
       )}
       <div className="grid gap-3 md:grid-cols-2">
         {servers.map((s) => (
-          <Link key={s.id} href={`/servers/${s.id}`} className="rounded-xl border border-line bg-card p-4 hover:border-accent">
+          <Link key={s.id} href={`/servers/${s.id}`} className="rounded-2xl border border-line bg-card p-4 hover:border-accent">
             <div className="flex justify-between gap-2">
               <span className="truncate font-medium text-white">{s.name}</span>
               <span className={`text-sm ${s.online ? "text-ok" : "text-bad"}`}>{s.online ? "Online" : "Offline"}</span>

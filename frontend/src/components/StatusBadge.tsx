@@ -11,7 +11,7 @@ const styles: Record<MonitorStatus, { dot: string; text: string; label: string }
 export default function StatusBadge({ status }: { status: MonitorStatus }) {
   const s = styles[status];
   return (
-    <span className={`inline-flex items-center gap-1.5 text-sm ${s.text}`}>
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white/5 px-2.5 py-1 text-xs font-medium ${s.text}`}>
       <span className={`h-2 w-2 rounded-full ${s.dot}`} aria-hidden /> {s.label}
     </span>
   );

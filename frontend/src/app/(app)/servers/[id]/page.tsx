@@ -20,11 +20,11 @@ function Graph({ title, data, unit, max }: {
     <ChartCard title={title} subtitle="Last hour" empty={data.length === 0}>
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={data}>
-          <CartesianGrid stroke="#232937" vertical={false} />
-          <XAxis dataKey="at" tickFormatter={time} minTickGap={32} stroke="#8B93A7" fontSize={11} />
-          <YAxis width={64} domain={[0, max ?? "auto"]} unit={unit} stroke="#8B93A7" fontSize={11} />
-          <Tooltip contentStyle={{ background: "#141820", border: "1px solid #232937" }} />
-          <Area dataKey="value" name={title} unit={unit} stroke="#6366F1" fill="#6366F1" fillOpacity={0.2} />
+          <CartesianGrid stroke="#213049" vertical={false} />
+          <XAxis dataKey="at" tickFormatter={time} minTickGap={32} stroke="#93A4C0" fontSize={11} />
+          <YAxis width={64} domain={[0, max ?? "auto"]} unit={unit} stroke="#93A4C0" fontSize={11} />
+          <Tooltip contentStyle={{ background: "#101A2C", border: "1px solid #213049" }} />
+          <Area dataKey="value" name={title} unit={unit} stroke="#5B8CFF" fill="#5B8CFF" fillOpacity={0.2} />
         </AreaChart>
       </ResponsiveContainer>
     </ChartCard>

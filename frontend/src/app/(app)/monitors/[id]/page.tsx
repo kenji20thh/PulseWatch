@@ -96,12 +96,12 @@ export default function MonitorDetailPage() {
         <h2 className="mb-3 text-lg font-semibold text-white">Recent checks</h2>
         {results.isLoading && <p className="text-sm text-muted">Loading checks…</p>}
         {results.data && results.data.results.length === 0 && (
-          <div className="rounded-xl border border-dashed border-line p-8 text-center text-slate-300">
+          <div className="rounded-2xl border border-dashed border-line p-8 text-center text-slate-300">
             No checks in this period yet. The first one runs within a few seconds of creating the monitor.
           </div>
         )}
         {results.data && results.data.results.length > 0 && (
-          <div className="overflow-x-auto rounded-xl border border-line bg-card">
+          <div className="overflow-x-auto rounded-2xl border border-line bg-card">
             <table className="w-full min-w-[640px] text-left text-sm">
               <thead className="border-b border-line text-muted">
                 <tr>

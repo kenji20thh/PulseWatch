@@ -33,7 +33,7 @@ export default function ResetPasswordPage() {
 
   return (
     <main className="flex min-h-screen items-center justify-center p-4">
-      <div className="w-full max-w-sm space-y-4 rounded-xl border border-line bg-card p-6">
+      <div className="w-full max-w-sm space-y-4 rounded-2xl border border-line bg-card p-6">
         <h1 className="text-xl font-semibold text-white">Choose a new password</h1>
         {done ? (
           <>

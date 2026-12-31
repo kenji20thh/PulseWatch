@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { useAuth } from "@/lib/auth";
+import Pulse from "./Pulse";
 
 export default function AuthForm({ mode }: { mode: "login" | "register" }) {
   const { login, register } = useAuth();
@@ -31,8 +32,14 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center p-4">
-      <form onSubmit={onSubmit} className="w-full max-w-sm space-y-4 rounded-xl border border-line bg-card p-6">
+    <main className="grid min-h-screen lg:grid-cols-2">
+      <section className="hidden flex-col justify-center border-r border-line bg-card p-16 lg:flex">
+        <Pulse className="w-full max-w-md text-ok" />
+        <h2 className="mt-8 max-w-md text-4xl font-semibold leading-tight text-white">Know your site is down before your visitors do.</h2>
+        <p className="mt-4 max-w-md text-muted">Uptime checks, response times, incidents and public status pages in one place.</p>
+      </section>
+      <div className="flex items-center justify-center p-4">
+      <form onSubmit={onSubmit} className="w-full max-w-sm space-y-5 rounded-2xl border border-line bg-card p-8">
         <div>
           <h1 className="text-xl font-semibold text-white">{isLogin ? "Log in to PulseWatch" : "Create your account"}</h1>
           <p className="mt-1 text-sm text-muted">
@@ -77,6 +84,7 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
           </Link>
         </p>
       </form>
+      </div>
     </main>
   );
 }

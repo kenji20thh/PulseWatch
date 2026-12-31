@@ -45,13 +45,13 @@ export default function IncidentsPage() {
       {isLoading && <p className="text-sm text-muted">Loading incidents…</p>}
 
       {!isLoading && incidents.length === 0 && (
-        <div className="rounded-xl border border-dashed border-line p-8 text-center text-slate-300">
+        <div className="rounded-2xl border border-dashed border-line p-8 text-center text-slate-300">
           {tab === "active" ? "No active incidents. Everything is running smoothly." : "No incidents to show."}
         </div>
       )}
 
       {incidents.length > 0 && (
-        <div className="overflow-x-auto rounded-xl border border-line bg-card">
+        <div className="overflow-x-auto rounded-2xl border border-line bg-card">
           <table className="w-full min-w-[720px] text-left text-sm">
             <thead className="border-b border-line text-muted">
               <tr>

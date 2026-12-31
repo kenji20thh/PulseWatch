@@ -4,8 +4,8 @@ import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Too
 import type { ReactNode } from "react";
 import type { Range } from "./RangeSelector";
 
-const C = { accent: "#6366F1", ok: "#22C55E", bad: "#EF4444", grid: "#232937", text: "#8B93A7" };
-const tooltipStyle = { background: "#141820", border: "1px solid #232937", borderRadius: 8, fontSize: 12 };
+const C = { accent: "#5B8CFF", ok: "#3DDC97", bad: "#FF6B6B", grid: "#213049", text: "#93A4C0" };
+const tooltipStyle = { background: "#101A2C", border: "1px solid #213049", borderRadius: 8, fontSize: 12 };
 const axis = { stroke: C.text, fontSize: 11, tickLine: false, axisLine: false } as const;
 const margin = { top: 5, right: 8, left: 0, bottom: 0 };
 
@@ -23,7 +23,7 @@ export function ChartCard({ title, subtitle, empty, children }: {
   title: string; subtitle?: string; empty: boolean; children: ReactNode;
 }) {
   return (
-    <section className="rounded-xl border border-line bg-card p-4">
+    <section className="rounded-2xl border border-line bg-card p-4">
       <h3 className="text-sm font-medium text-white">{title}</h3>
       {subtitle && <p className="text-xs text-muted">{subtitle}</p>}
       <div className="mt-3 h-56">

@@ -25,6 +25,21 @@ func Auth(secret string, db *gorm.DB) gin.HandlerFunc {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "missing or malformed authorization header"})
 			return
 		}
+		// API keys are read-only.
+		if strings.HasPrefix(token, "pw_") {
+			var key models.APIKey
+			err := db.Joins("JOIN users ON users.id = api_keys.user_id AND users.token_version = api_keys.token_version").
+				First(&key, "api_keys.hash = ?", models.HashKey(token)).Error
+			if err != nil {
+				c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid API key"})
+			} else if c.Request.Method != http.MethodGet {
+				c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "API keys are read-only"})
+			} else {
+				c.Set(ctxUserID, key.UserID)
+				c.Next()
+			}
+			return
+		}
 		claims, err := auth.ParseToken(secret, token)
 		if err != nil {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid or expired token"})

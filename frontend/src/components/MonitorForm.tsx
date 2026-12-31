@@ -67,7 +67,7 @@ export default function MonitorForm({ monitor, onSubmit, onCancel, busy, error }
     (e: React.ChangeEvent<HTMLInputElement>) => set(k, Number(e.target.value));
 
   return (
-    <form onSubmit={submit} className="space-y-4 rounded-xl border border-line bg-card p-5">
+    <form onSubmit={submit} className="space-y-4 rounded-2xl border border-line bg-card p-5">
       <h2 className="text-lg font-semibold text-white">{monitor ? `Edit “${monitor.name}”` : "Add a monitor"}</h2>
 
       <div className="grid gap-4 md:grid-cols-2">

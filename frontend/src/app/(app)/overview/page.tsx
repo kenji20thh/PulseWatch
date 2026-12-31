@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ResponseTimeChart, UptimeChart } from "@/components/charts";
 import RangeSelector, { type Range } from "@/components/RangeSelector";
 import StatCard from "@/components/StatCard";
+import Pulse from "@/components/Pulse";
 import { api } from "@/lib/api";
 import { IncidentStatus, SeverityBadge } from "@/components/IncidentBadge";
 import { formatDuration, timeAgo } from "@/lib/format";
@@ -36,6 +37,16 @@ export default function OverviewPage() {
 
       {error && <p className="text-sm text-bad">Could not load the dashboard. Refresh to try again.</p>}
 
+      {m && m.total > 0 && (m.down > 0 || m.degraded > 0 || m.up > 0) && (
+        <div role="status" className={`flex items-center justify-between gap-4 rounded-2xl border p-6 ${
+          m.down > 0 ? "border-bad/40 bg-bad/10 text-bad" : m.degraded > 0 ? "border-warn/40 bg-warn/10 text-warn" : "border-ok/40 bg-ok/10 text-ok"}`}>
+          <p className="text-xl font-semibold">
+            {m.down > 0 ? `${m.down} of ${m.total} monitors down` : m.degraded > 0 ? `${m.degraded} of ${m.total} monitors degraded` : m.pending > 0 || m.paused > 0 ? `${m.up} of ${m.total} monitors operational` : "All systems operational"}
+          </p>
+          <Pulse className="hidden h-10 w-40 sm:block" />
+        </div>
+      )}
+
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Monitors" value={dash(m?.total ?? 0)} hint={m && m.paused > 0 ? `${m.paused} paused` : undefined} />
         <StatCard label="Operational" value={dash(m?.up ?? 0)} color="text-ok" />
@@ -61,7 +72,7 @@ export default function OverviewPage() {
       </div>
 
       {!isLoading && m?.total === 0 ? (
-        <div className="rounded-xl border border-dashed border-line p-8 text-center">
+        <div className="rounded-2xl border border-dashed border-line p-8 text-center">
           <p className="text-slate-300">You aren’t monitoring anything yet.</p>
           <Link href="/monitors" className="btn-primary mt-4">Add your first monitor</Link>
         </div>
@@ -78,12 +89,12 @@ export default function OverviewPage() {
               <Link href="/incidents" className="text-sm text-accent hover:underline">View all</Link>
             </div>
             {data && data.recent_incidents.length === 0 && (
-              <p className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-muted">
+              <p className="rounded-2xl border border-dashed border-line p-6 text-center text-sm text-muted">
                 No incidents so far. They open automatically when a monitor fails and resolve when it recovers.
               </p>
             )}
             {data && data.recent_incidents.length > 0 && (
-              <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-card">
+              <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-card">
                 {data.recent_incidents.map((i) => (
                   <li key={i.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5 text-sm">
                     <SeverityBadge severity={i.severity} />
@@ -101,12 +112,12 @@ export default function OverviewPage() {
           <section>
             <h2 className="mb-3 text-lg font-semibold text-white">Recent activity</h2>
             {data && data.recent.length === 0 && (
-              <p className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-muted">
+              <p className="rounded-2xl border border-dashed border-line p-6 text-center text-sm text-muted">
                 No checks have run yet. The first results appear within seconds of adding a monitor.
               </p>
             )}
             {data && data.recent.length > 0 && (
-              <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-card">
+              <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-card">
                 {data.recent.map((a) => (
                   <li key={a.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
                     <span className={`h-2 w-2 shrink-0 rounded-full ${a.success ? "bg-ok" : "bg-bad"}`} aria-label={a.success ? "Success" : "Failed"} />

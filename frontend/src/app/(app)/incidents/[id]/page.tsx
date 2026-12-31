@@ -52,7 +52,7 @@ export default function IncidentDetailPage() {
         {i.description && <p className="mt-2 text-sm text-slate-300">{i.description}</p>}
       </div>
 
-      <dl className="grid grid-cols-2 gap-4 rounded-xl border border-line bg-card p-4 text-sm lg:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-4 rounded-2xl border border-line bg-card p-4 text-sm lg:grid-cols-4">
         <div>
           <dt className="text-muted">Monitor</dt>
           <dd className="mt-0.5 truncate text-white">
@@ -88,7 +88,7 @@ export default function IncidentDetailPage() {
         </ol>
       </section>
 
-      <form onSubmit={submit} className="space-y-3 rounded-xl border border-line bg-card p-4">
+      <form onSubmit={submit} className="space-y-3 rounded-2xl border border-line bg-card p-4">
         <label htmlFor="note" className="label">Add an update or explanation</label>
         <textarea id="note" className="input min-h-24" maxLength={2000} value={note}
           onChange={(e) => setNote(e.target.value)} placeholder="What happened, what you’re doing about it, or the root cause…" />

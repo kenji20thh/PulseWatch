@@ -19,7 +19,7 @@ export default function VerifyBanner() {
   }
 
   return (
-    <div className="mb-6 flex flex-wrap items-center gap-3 rounded-xl border border-line bg-card p-4 text-sm">
+    <div className="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-card p-4 text-sm">
       <span>Verify your email to receive alerts.</span>
       <button className="btn-ghost" onClick={send}>Send verification email</button>
       <span className="text-muted" role="status">{message}</span>
