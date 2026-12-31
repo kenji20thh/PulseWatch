@@ -10,10 +10,10 @@ const items = [
   { label: "Monitors", href: "/monitors" },
   { label: "Servers", href: "/servers" },
   { label: "Incidents", href: "/incidents" },
-  { label: "Status Pages" },
-  { label: "Notifications" },
-  { label: "API Keys" },
-  { label: "Settings" },
+  { label: "Status Pages", href: "/status-pages" },
+  { label: "Notifications", href: "/notifications" },
+  { label: "API Keys", href: "/api-keys" },
+  { label: "Settings", href: "/settings" },
 ];
 
 export default function Sidebar() {
@@ -59,20 +59,14 @@ export default function Sidebar() {
           </button>
         </div>
         <nav className="flex-1 space-y-1">
-          {items.map((it) =>
-            it.href ? (
-              <Link
-                key={it.label} href={it.href} onClick={() => setOpen(false)}
-                className={`block rounded-md px-2 py-2.5 text-sm md:py-1.5 ${pathname.startsWith(it.href) ? "bg-accent/15 text-white" : "text-muted hover:text-white"}`}
-              >
-                {it.label}
-              </Link>
-            ) : (
-              <span key={it.label} className="flex items-center justify-between px-2 py-1.5 text-sm text-muted/50" aria-disabled>
-                {it.label} <span className="text-xs">Soon</span>
-              </span>
-            )
-          )}
+          {items.map((it) => (
+            <Link
+              key={it.label} href={it.href} onClick={() => setOpen(false)}
+              className={`block rounded-md px-2 py-2.5 text-sm md:py-1.5 ${pathname.startsWith(it.href) ? "bg-accent/15 text-white" : "text-muted hover:text-white"}`}
+            >
+              {it.label}
+            </Link>
+          ))}
         </nav>
         <div className="border-t border-line pt-3">
           <p className="truncate px-2 text-sm text-slate-300">{user?.name}</p>
