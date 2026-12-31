@@ -34,6 +34,7 @@ func Migrate(db *gorm.DB) error {
 	if err := db.AutoMigrate(&models.User{}, &models.Monitor{}, &models.CheckResult{},
 		&models.Incident{}, &models.IncidentUpdate{},
 		&models.EmailNotification{},
+		&models.APIKey{}, &models.StatusPage{},
 		&models.Server{}, &models.ServerMetric{}); err != nil {
 		return err
 	}
