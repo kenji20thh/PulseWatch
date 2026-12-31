@@ -69,6 +69,7 @@ func New(db *gorm.DB, cfg *config.Config) *gin.Engine {
 		authed.DELETE("/servers/:id", h.DeleteServer)
 
 		authed.PATCH("/me", h.UpdateProfile)
+		authed.DELETE("/me", middleware.RateLimit(5, time.Hour), h.DeleteAccount)
 		authed.POST("/me/password", middleware.RateLimit(5, time.Hour), h.ChangePassword)
 		authed.GET("/notifications", h.GetNotifications)
 		authed.PUT("/notifications", h.SetNotifications)
