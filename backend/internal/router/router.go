@@ -52,6 +52,7 @@ func New(db *gorm.DB, cfg *config.Config) *gin.Engine {
 		v1.POST("/auth/password/forgot", middleware.RateLimit(5, time.Hour), h.ForgotPassword)
 		v1.POST("/auth/password/reset", middleware.RateLimit(10, time.Hour), h.ResetPassword)
 
+		v1.GET("/status/:slug", middleware.RateLimit(120, time.Minute), h.PublicStatus)
 		v1.POST("/agent/metrics", h.AgentReport) // server token, not a user login
 
 		authed := v1.Group("", middleware.Auth(cfg.JWTSecret, db))
@@ -66,6 +67,17 @@ func New(db *gorm.DB, cfg *config.Config) *gin.Engine {
 		authed.POST("/servers", h.CreateServer)
 		authed.GET("/servers/:id", h.GetServer)
 		authed.DELETE("/servers/:id", h.DeleteServer)
+
+		authed.PATCH("/me", h.UpdateProfile)
+		authed.POST("/me/password", middleware.RateLimit(5, time.Hour), h.ChangePassword)
+		authed.GET("/notifications", h.GetNotifications)
+		authed.PUT("/notifications", h.SetNotifications)
+		authed.GET("/api-keys", h.ListKeys)
+		authed.POST("/api-keys", h.CreateKey)
+		authed.DELETE("/api-keys/:id", h.DeleteKey)
+		authed.GET("/status-pages", h.ListPages)
+		authed.POST("/status-pages", h.CreatePage)
+		authed.DELETE("/status-pages/:id", h.DeletePage)
 
 		mon := authed.Group("/monitors")
 		mon.GET("", h.ListMonitors)
